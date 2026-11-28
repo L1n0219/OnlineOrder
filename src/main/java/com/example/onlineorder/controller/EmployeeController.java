@@ -9,12 +9,8 @@ import com.example.onlineorder.pojo.entity.Order;
 import com.example.onlineorder.pojo.entity.PickupWindow;
 import com.example.onlineorder.service.EmployeeService;
 import com.example.onlineorder.service.OrderService;
-import com.example.onlineorder.service.WindowService;
 import jakarta.annotation.Resource;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -63,5 +59,32 @@ public class EmployeeController {
                 .map(PickupWindow::getWindowId).toList();
         Page<Order> result = orderService.listOrdersWithStatus(page, size, status, windowIds);
         return Result.ok("成功获取订单列表", new PageResult<>(result.getTotal(), result.getRecords()));
+    }
+
+    /**
+     * 接单：把「待接单」订单改成「备餐中」。
+     */
+    @PostMapping("/{orderId}/accept")
+    public Result<Void> acceptOrder(@PathVariable("orderId") Long orderId) {
+        orderService.acceptOrder(orderId);
+        return Result.ok("已接单", null);
+    }
+
+    /**
+     * 出餐：把「备餐中」订单改成「已出餐」。
+     */
+    @PostMapping("/{orderId}/serve")
+    public Result<Void> serveOrder(@PathVariable("orderId") Long orderId) {
+        orderService.serveOrder(orderId);
+        return Result.ok("已出餐", null);
+    }
+
+    /**
+     * 完成：把「已出餐」订单改成「已完成」。
+     */
+    @PostMapping("/{orderId}/complete")
+    public Result<Void> completeOrder(@PathVariable("orderId") Long orderId) {
+        orderService.completeOrder(orderId);
+        return Result.ok("已完成", null);
     }
 }
