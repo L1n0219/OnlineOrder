@@ -5,10 +5,13 @@ import com.example.onlineorder.common.constant.OrderStatusEnum;
 import com.example.onlineorder.pojo.DTO.order.CancelOrderDTO;
 import com.example.onlineorder.pojo.DTO.order.CreateOrderDTO;
 import com.example.onlineorder.pojo.DTO.order.PayOrderDTO;
+import com.example.onlineorder.pojo.VO.admin.StatisticsVO;
+import com.example.onlineorder.pojo.VO.admin.TopDishVO;
 import com.example.onlineorder.pojo.VO.order.OrderDetailVO;
 import com.example.onlineorder.pojo.VO.order.OrderVO;
 import com.example.onlineorder.pojo.entity.Order;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface OrderService {
@@ -82,4 +85,21 @@ public interface OrderService {
      * @return 订单详情（含明细）
      */
     OrderDetailVO getOrderDetail(Long orderId);
+
+    /**
+     * 综合统计：营业额、订单总数、完成率（支持按时间范围筛选）。
+     *
+     * @param startTime 起始时间（null 表示不限）
+     * @param endTime   结束时间（null 表示不限）
+     * @return 统计结果
+     */
+    StatisticsVO getStatistics(LocalDateTime startTime, LocalDateTime endTime);
+
+    /**
+     * 菜品销量排行：按销量取前 N 名。
+     *
+     * @param limit 返回的菜品数量
+     * @return 销量排行列表
+     */
+    List<TopDishVO> getTopDishes(int limit);
 }

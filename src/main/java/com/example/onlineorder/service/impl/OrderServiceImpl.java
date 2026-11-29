@@ -7,13 +7,14 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.onlineorder.common.constant.DiscountStatusEnum;
 import com.example.onlineorder.common.constant.DishStatusEnum;
 import com.example.onlineorder.common.constant.OrderStatusEnum;
-import com.example.onlineorder.common.constant.PayMethodEnum;
 import com.example.onlineorder.common.exception.BusinessException;
 import com.example.onlineorder.mapper.*;
 import com.example.onlineorder.pojo.DTO.order.CancelOrderDTO;
 import com.example.onlineorder.pojo.DTO.order.CreateOrderDTO;
 import com.example.onlineorder.pojo.DTO.order.OrderItemDTO;
 import com.example.onlineorder.pojo.DTO.order.PayOrderDTO;
+import com.example.onlineorder.pojo.VO.admin.StatisticsVO;
+import com.example.onlineorder.pojo.VO.admin.TopDishVO;
 import com.example.onlineorder.pojo.VO.order.OrderDetailVO;
 import com.example.onlineorder.pojo.VO.order.OrderItemVO;
 import com.example.onlineorder.pojo.VO.order.OrderVO;
@@ -434,5 +435,32 @@ public class OrderServiceImpl implements OrderService {
             throw new BusinessException("无权操作其他窗口的订单");
         }
         return order;
+    }
+
+    /**
+     * 综合统计：营业额、订单总数、完成率（支持按时间范围筛选）。
+     * <p>
+     * 营业额/订单数/完成数由 Mapper 的聚合 SQL 算出，完成率在这里按
+     * 「完成数 / 订单总数」计算，订单总数为 0 时返回 0，避免除零。
+     */
+    @Override
+    public StatisticsVO getStatistics(LocalDateTime startTime, LocalDateTime endTime) {
+        StatisticsVO vo = orderMapper.statistics(startTime, endTime);
+
+        long total = vo.getOrderCount() == null ? 0L : vo.getOrderCount();
+        long finishedCount = vo.getFinishedCount() == null ? 0L : vo.getFinishedCount();
+        vo.setCompletionRate(total == 0
+                ? BigDecimal.ZERO
+                : BigDecimal.valueOf(finishedCount)
+                .divide(BigDecimal.valueOf(total), 4, RoundingMode.HALF_UP));
+        return vo;
+    }
+
+    /**
+     * 菜品销量排行：按销量取前 N 名（直接复用 OrderItemMapper 的联查 SQL）。
+     */
+    @Override
+    public List<TopDishVO> getTopDishes(int limit) {
+        return orderItemMapper.topDishes(limit);
     }
 }
