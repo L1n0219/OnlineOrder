@@ -1,6 +1,7 @@
 package com.example.onlineorder.service.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.example.onlineorder.common.constant.RoleEnum;
 import com.example.onlineorder.common.exception.BusinessException;
 import com.example.onlineorder.mapper.EmployeeMapper;
 import com.example.onlineorder.mapper.OrderMapper;
@@ -44,7 +45,7 @@ class EmployeeServiceImplTest {
         Employee emp = new Employee();
         emp.setEmployeeId(id);
         emp.setUsername("emp" + id);
-        emp.setRole(1);
+        emp.setRole(RoleEnum.EMPLOYEE);
         emp.setName("员工" + id);
         return emp;
     }

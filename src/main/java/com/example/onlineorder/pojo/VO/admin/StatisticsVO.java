@@ -17,5 +17,5 @@ public class StatisticsVO {
     private BigDecimal totalRevenue;   // 营业额（已支付订单实付金额之和）
     private Long orderCount;           // 订单总数
     private Long finishedCount;        // 已完成订单数
-    // 完成率 = finishedCount / orderCount，在 Service 里计算，不存字段
+    private BigDecimal completionRate;
 }

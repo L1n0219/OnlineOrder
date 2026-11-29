@@ -1,5 +1,7 @@
 package com.example.onlineorder.pojo.DTO.admin;
 
+import com.example.onlineorder.common.constant.GenderEnum;
+import com.example.onlineorder.common.constant.RoleEnum;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 
@@ -27,10 +29,10 @@ public class RegisterDTO {
     private String name;
 
     /** 角色：1 员工，2 管理员（默认 1 员工） */
-    private Integer role = 1;
+    private RoleEnum role = RoleEnum.EMPLOYEE;
 
     /** 性别：0 未知，1 男，2 女（默认 0 未知） */
-    private Integer gender = 0;
+    private GenderEnum gender = GenderEnum.UNKNOWN;
 
     /** 出生日期（可空） */
     private LocalDate birthDate;

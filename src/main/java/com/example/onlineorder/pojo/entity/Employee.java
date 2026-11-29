@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.example.onlineorder.common.constant.GenderEnum;
+import com.example.onlineorder.common.constant.RoleEnum;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -38,13 +40,13 @@ public class Employee {
     private String passwordHash;
 
     @TableField(value = "role")
-    private Integer role;
+    private RoleEnum role;
 
     @TableField(value = "name")
     private String name;
 
     @TableField(value = "gender")
-    private Integer gender;
+    private GenderEnum gender;
 
     @TableField(value = "birth_date")
     private LocalDate birthDate;

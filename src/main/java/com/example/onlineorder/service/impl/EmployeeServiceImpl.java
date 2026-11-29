@@ -3,6 +3,8 @@ package com.example.onlineorder.service.impl;
 import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.example.onlineorder.common.constant.GenderEnum;
+import com.example.onlineorder.common.constant.RoleEnum;
 import com.example.onlineorder.common.exception.BusinessException;
 import com.example.onlineorder.mapper.EmployeeMapper;
 import com.example.onlineorder.mapper.OrderMapper;
@@ -93,8 +95,8 @@ public class EmployeeServiceImpl implements EmployeeService {
         emp.setUsername(dto.getUsername());
         emp.setPasswordHash(encoder.encode(dto.getPassword()));
         emp.setName(dto.getName());
-        emp.setRole(dto.getRole() == null ? 1 : dto.getRole());
-        emp.setGender(dto.getGender() == null ? 0 : dto.getGender());
+        emp.setRole(dto.getRole() == null ? RoleEnum.EMPLOYEE : dto.getRole());
+        emp.setGender(dto.getGender() == null ? GenderEnum.UNKNOWN : dto.getGender());
         emp.setBirthDate(dto.getBirthDate());
         emp.setIdCardNum(dto.getIdCardNum());
 
@@ -142,11 +144,11 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         // 3. 角色：只允许 1/2，且不能出现第二个管理员
         if (dto.getRole() != null) {
-            Integer role = dto.getRole();
-            if (role != 1 && role != 2) {
+            RoleEnum role = dto.getRole();
+            if (role != RoleEnum.EMPLOYEE && role != RoleEnum.ADMIN) {
                 throw new BusinessException("角色只能是 1（员工）或 2（管理员）");
             }
-            if (role == 2 && !Objects.equals(emp.getRole(), 2)) {
+            if (role == RoleEnum.ADMIN && !Objects.equals(emp.getRole(), RoleEnum.ADMIN)) {
                 Long adminCount = employeeMapper.selectCount(
                         new LambdaQueryWrapper<Employee>().eq(Employee::getRole, 2));
                 if (adminCount != null && adminCount > 0) {
@@ -154,7 +156,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                 }
             }
             // 降级保护：系统必须始终保留一个管理员，禁止把（最后一个）管理员降为员工
-            if (role == 1 && Objects.equals(emp.getRole(), 2)) {
+            if (role == RoleEnum.EMPLOYEE && Objects.equals(emp.getRole(), RoleEnum.ADMIN)) {
                 throw new BusinessException("系统必须保留至少一个管理员账号，不能把管理员降级为员工");
             }
             emp.setRole(role);
@@ -162,8 +164,8 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         // 4. 性别
         if (dto.getGender() != null) {
-            Integer gender = dto.getGender();
-            if (gender < 0 || gender > 2) {
+            GenderEnum gender = dto.getGender();
+            if (!GenderEnum.UNKNOWN.equals(gender) && !GenderEnum.MALE.equals(gender) && GenderEnum.FEMALE.equals(gender)) {
                 throw new BusinessException("性别只能是 0（未知）、1（男）、2（女）");
             }
             emp.setGender(gender);

@@ -1,5 +1,7 @@
 package com.example.onlineorder.pojo.DTO.admin;
 
+import com.example.onlineorder.common.constant.GenderEnum;
+import com.example.onlineorder.common.constant.RoleEnum;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -25,11 +27,11 @@ public class UpdateEmployeeDTO {
 
     /** 角色：1 员工，2 管理员（不传则不改；系统只允许存在一个管理员账号） */
     @Schema(example = "1")
-    private Integer role;
+    private RoleEnum role;
 
     /** 性别：0 未知，1 男，2 女（不传则不改） */
     @Schema(example = "1")
-    private Integer gender;
+    private GenderEnum gender;
 
     /** 出生日期（不传则不改） */
     @Schema(example = "1995-05-17")

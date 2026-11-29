@@ -3,7 +3,10 @@ package com.example.onlineorder.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.example.onlineorder.pojo.VO.admin.StatisticsVO;
 import com.example.onlineorder.pojo.entity.Order;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+
+import java.time.LocalDateTime;
 
 /**
  * 订单表（orders）的 Mapper 接口。
@@ -23,9 +26,17 @@ public interface OrderMapper extends BaseMapper<Order> {
      * ② 订单总数；③ 已完成订单数。
      * 把这三个数分别命名为 totalRevenue、orderCount、finishedCount，装进 StatisticsVO 返回。
      */
-    @Select("SELECT IFNULL(SUM(CASE WHEN paid_at IS NOT NULL THEN payable_amount ELSE 0 END), 0) AS totalRevenue, " +
+    @Select("<script>" +
+            "SELECT IFNULL(SUM(CASE WHEN paid_at IS NOT NULL THEN payable_amount ELSE 0 END), 0) AS totalRevenue, " +
             "COUNT(*) AS orderCount, " +
             "COUNT(CASE WHEN status = 3 THEN 1 END) AS finishedCount " +
-            "FROM orders")
-    StatisticsVO statistics();
+            "FROM orders " +
+            "<where>" +
+            "  <if test='startTime != null'> created_at &gt;= #{startTime} </if>" +
+            "  <if test='endTime != null'> AND created_at &lt;= #{endTime} </if>" +
+            "</where>" +
+            "</script>")
+    StatisticsVO statistics(@Param("startTime") LocalDateTime startTime,
+                            @Param("endTime") LocalDateTime endTime);
+
 }
