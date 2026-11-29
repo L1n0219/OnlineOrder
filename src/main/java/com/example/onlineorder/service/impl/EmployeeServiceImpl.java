@@ -2,6 +2,7 @@ package com.example.onlineorder.service.impl;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.onlineorder.common.exception.BusinessException;
 import com.example.onlineorder.mapper.EmployeeMapper;
 import com.example.onlineorder.mapper.OrderMapper;
@@ -221,6 +222,52 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         emp.setPasswordHash(encoder.encode(newPassword));
         employeeMapper.updateById(emp);
+    }
+
+    /**
+     * 查询员工列表（19 号接口）。
+     * <p>
+     * 分页返回全部员工（含管理员），按员工编号升序。
+     * 返回 Employee 实体，其中 passwordHash 已用 @JsonIgnore 屏蔽。
+     */
+    @Override
+    public Page<Employee> listEmployees(long page, long size) {
+        // 分页参数兜底：页码最小 1，每页条数限制在 [1, 100] 之间
+        page = Math.max(page, 1);
+        size = size < 1 ? 10 : size;
+        size = Math.min(size, 100);
+
+        return employeeMapper.selectPage(new Page<>(page, size),
+                new LambdaQueryWrapper<Employee>().orderByAsc(Employee::getEmployeeId));
+    }
+
+    /**
+     * 删除员工（23 号接口）。
+     * <p>
+     * 校验点：
+     * 1) 员工必须存在；
+     * 2) 该员工不能还负责取餐窗口。pickup_window.employee_id 有外键
+     *    （fk_window_employee）且列 NOT NULL，直接删会撞外键约束，
+     *    所以这里提前查出窗口数量并给出可读提示。
+     */
+    @Override
+    public void deleteEmployee(Long employeeId) {
+        if (employeeId == null) {
+            throw new BusinessException("员工编号不能为空");
+        }
+
+        Employee emp = employeeMapper.selectById(employeeId);
+        if (emp == null) {
+            throw new BusinessException("员工不存在：" + employeeId);
+        }
+
+        Long windowCount = pickupWindowMapper.selectCount(
+                new LambdaQueryWrapper<PickupWindow>().eq(PickupWindow::getEmployeeId, employeeId));
+        if (windowCount != null && windowCount > 0) {
+            throw new BusinessException("该员工仍负责 " + windowCount + " 个取餐窗口，请先在窗口管理中调整负责人");
+        }
+
+        employeeMapper.deleteById(employeeId);
     }
 
     /**

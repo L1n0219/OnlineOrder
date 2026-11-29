@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -31,6 +32,8 @@ public class Employee {
     @TableField(value = "username")
     private String username;
 
+    /** BCrypt 密码哈希：用 @JsonIgnore 禁止序列化，避免员工列表等接口把哈希返回给前端 */
+    @JsonIgnore
     @TableField(value = "password_hash")
     private String passwordHash;
 
