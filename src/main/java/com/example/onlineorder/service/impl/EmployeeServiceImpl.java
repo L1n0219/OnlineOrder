@@ -4,12 +4,15 @@ import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.example.onlineorder.common.exception.BusinessException;
 import com.example.onlineorder.mapper.EmployeeMapper;
+import com.example.onlineorder.mapper.OrderMapper;
 import com.example.onlineorder.mapper.PickupWindowMapper;
 import com.example.onlineorder.pojo.DTO.admin.RegisterDTO;
 import com.example.onlineorder.pojo.DTO.admin.UpdateEmployeeDTO;
 import com.example.onlineorder.pojo.DTO.auth.LoginDTO;
 import com.example.onlineorder.pojo.VO.auth.LoginVO;
+import com.example.onlineorder.pojo.VO.order.PaymentRecordVO;
 import com.example.onlineorder.pojo.entity.Employee;
+import com.example.onlineorder.pojo.entity.Order;
 import com.example.onlineorder.pojo.entity.PickupWindow;
 import com.example.onlineorder.service.EmployeeService;
 import jakarta.annotation.Resource;
@@ -17,6 +20,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -31,6 +35,9 @@ public class EmployeeServiceImpl implements EmployeeService {
 
     @Resource
     private PickupWindowMapper pickupWindowMapper;
+
+    @Resource
+    private OrderMapper orderMapper;
 
     /** BCrypt 加密器：既用于登录比对，也用于新增员工时把明文密码加密成哈希 */
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
@@ -226,5 +233,42 @@ public class EmployeeServiceImpl implements EmployeeService {
     public List<PickupWindow> getPickupWindow(Long empId) {
         return pickupWindowMapper.selectList(new LambdaQueryWrapper<PickupWindow>()
                 .eq(PickupWindow::getEmployeeId, empId));
+    }
+
+    /**
+     * 查询某员工负责窗口的消费记录（已支付订单）。
+     * <p>
+     * 流程：拿员工负责的窗口编号列表 → 查这些窗口的已支付订单（按支付时间倒序）
+     * → 把订单实体映射成 PaymentRecordVO（只暴露支付相关字段）。
+     */
+    @Override
+    public List<PaymentRecordVO> getPaymentRecord(Long empId) {
+        // 1. 拿员工负责的窗口编号列表
+        List<Long> windowIds = getPickupWindow(empId).stream()
+                .map(PickupWindow::getWindowId)
+                .toList();
+        if (windowIds.isEmpty()) {
+            return new ArrayList<>();   // 没负责任何窗口，直接返回空列表
+        }
+
+        // 2. 查这些窗口的已支付订单（paid_at 非空），按支付时间倒序
+        LambdaQueryWrapper<Order> wrapper = new LambdaQueryWrapper<>();
+        wrapper.in(Order::getWindowId, windowIds)
+                .isNotNull(Order::getPaidTime)
+                .orderByDesc(Order::getPaidTime);
+        List<Order> orders = orderMapper.selectList(wrapper);
+
+        // 3. 把 Order 列表映射成 PaymentRecordVO 列表（Stream 写法，等价于 for 循环）
+        return orders.stream()
+                .map(o -> {
+                    // 对每个订单 o，新建一个 VO，把支付相关的字段逐个搬过去
+                    PaymentRecordVO paymentRecordVO = new PaymentRecordVO();
+                    paymentRecordVO.setOrderId(o.getOrderId());              // 订单编号
+                    paymentRecordVO.setPaidAt(o.getPaidTime());              // 支付时间（Order.paidTime → VO.paidAt）
+                    paymentRecordVO.setPayableAmount(o.getPayableAmount());  // 实付金额
+                    paymentRecordVO.setPayMethod(o.getPayMethod());          // 支付方式（枚举）
+                    return paymentRecordVO;
+                })
+                .toList();   // 把 Stream 收集回 List<PaymentRecordVO>
     }
 }

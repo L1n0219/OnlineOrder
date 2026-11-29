@@ -14,6 +14,7 @@ import com.example.onlineorder.pojo.DTO.order.CancelOrderDTO;
 import com.example.onlineorder.pojo.DTO.order.CreateOrderDTO;
 import com.example.onlineorder.pojo.DTO.order.OrderItemDTO;
 import com.example.onlineorder.pojo.DTO.order.PayOrderDTO;
+import com.example.onlineorder.pojo.VO.order.OrderDetailVO;
 import com.example.onlineorder.pojo.VO.order.OrderItemVO;
 import com.example.onlineorder.pojo.VO.order.OrderVO;
 import com.example.onlineorder.pojo.entity.*;
@@ -127,28 +128,19 @@ public class OrderServiceImpl implements OrderService {
     }
 
     /**
-     * 校验订单是否属于当前登录员工负责的窗口，防止越权操作别人的订单。
+     * 查询订单详情：订单主体 + 订单明细。
      * <p>
-     * 流程：拿当前员工编号 → 查订单 → 查订单所属窗口 → 比对窗口的负责员工。
-     * 订单不存在、窗口不存在、或窗口不属于当前员工，都会抛业务异常。
-     *
-     * @param orderId 订单编号
-     * @return 订单对象（供调用方复用，避免重复查询）
+     * 先复用越权校验方法拿订单（防越权、避免重复查），
+     * 再按订单编号查明细列表，组装成 OrderDetailVO 返回。
      */
-    private Order checkOrderBelongsToCurrentEmployee(Long orderId) {
-        if (orderId == null) {
-            throw new BusinessException("订单编号不能为空");
-        }
-        Long currentEmpId = StpUtil.getLoginIdAsLong();
-        Order order = orderMapper.selectById(orderId);
-        if (order == null) {
-            throw new BusinessException("未找到编号为 " + orderId + " 的订单");
-        }
-        PickupWindow window = pickupWindowMapper.selectById(order.getWindowId());
-        if (window == null || !Objects.equals(window.getEmployeeId(), currentEmpId)) {
-            throw new BusinessException("无权操作其他窗口的订单");
-        }
-        return order;
+    @Override
+    public OrderDetailVO getOrderDetail(Long orderId) {
+        Order order = checkOrderBelongsToCurrentEmployee(orderId);
+        List<OrderItemVO> items = orderItemMapper.selectOrderItemsWithDishName(orderId);
+        OrderDetailVO orderDetailVO = new OrderDetailVO();
+        orderDetailVO.setOrder(order);
+        orderDetailVO.setOrderItems(items);
+        return orderDetailVO;
     }
 
     /**
@@ -266,8 +258,7 @@ public class OrderServiceImpl implements OrderService {
             throw new BusinessException("订单已支付，请勿重复支付");
         }
 
-        PayMethodEnum method = PayMethodEnum.of(dto.getPayMethod());
-        order.setPayMethod(method.getCode());
+        order.setPayMethod(dto.getPayMethod());
         order.setPaidTime(LocalDateTime.now());
         orderMapper.updateById(order);
         return buildVO(order);
@@ -412,11 +403,36 @@ public class OrderServiceImpl implements OrderService {
         vo.setPayableAmount(order.getPayableAmount());
         vo.setDiscountRuleId(order.getDiscountRuleId());
         vo.setDiscountRuleName(rule == null ? null : rule.getRuleName());
-        vo.setPayMethod(order.getPayMethod());
-        vo.setPayMethodDesc(order.getPayMethod() == null ? null : PayMethodEnum.of(order.getPayMethod()).getDescription());
+        vo.setPayMethod(order.getPayMethod() == null ? null : order.getPayMethod().getCode());
+        vo.setPayMethodDesc(order.getPayMethod() == null ? null : order.getPayMethod().getDescription());
         vo.setPaidTime(order.getPaidTime());
         vo.setCreateTime(order.getCreateTime());
         vo.setItems(items);
         return vo;
+    }
+
+    /**
+     * 校验订单是否属于当前登录员工负责的窗口，防止越权操作别人的订单。
+     * <p>
+     * 流程：拿当前员工编号 → 查订单 → 查订单所属窗口 → 比对窗口的负责员工。
+     * 订单不存在、窗口不存在、或窗口不属于当前员工，都会抛业务异常。
+     *
+     * @param orderId 订单编号
+     * @return 订单对象（供调用方复用，避免重复查询）
+     */
+    private Order checkOrderBelongsToCurrentEmployee(Long orderId) {
+        if (orderId == null) {
+            throw new BusinessException("订单编号不能为空");
+        }
+        Long currentEmpId = StpUtil.getLoginIdAsLong();
+        Order order = orderMapper.selectById(orderId);
+        if (order == null) {
+            throw new BusinessException("未找到编号为 " + orderId + " 的订单");
+        }
+        PickupWindow window = pickupWindowMapper.selectById(order.getWindowId());
+        if (window == null || !Objects.equals(window.getEmployeeId(), currentEmpId)) {
+            throw new BusinessException("无权操作其他窗口的订单");
+        }
+        return order;
     }
 }

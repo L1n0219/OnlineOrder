@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import com.example.onlineorder.common.constant.OrderStatusEnum;
+import com.example.onlineorder.common.constant.PayMethodEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -58,5 +59,5 @@ public class Order {
     private LocalDateTime paidTime;
 
     @TableField(value = "pay_method")
-    private Integer payMethod;
+    private PayMethodEnum payMethod;
 }

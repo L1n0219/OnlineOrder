@@ -5,6 +5,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.onlineorder.common.PageResult;
 import com.example.onlineorder.common.Result;
 import com.example.onlineorder.common.constant.OrderStatusEnum;
+import com.example.onlineorder.pojo.VO.order.OrderDetailVO;
+import com.example.onlineorder.pojo.VO.order.PaymentRecordVO;
 import com.example.onlineorder.pojo.entity.Order;
 import com.example.onlineorder.pojo.entity.PickupWindow;
 import com.example.onlineorder.service.EmployeeService;
@@ -86,5 +88,25 @@ public class EmployeeController {
     public Result<Void> completeOrder(@PathVariable("orderId") Long orderId) {
         orderService.completeOrder(orderId);
         return Result.ok("已完成", null);
+    }
+
+    /**
+     * 查询订单详情（订单主体 + 明细）。
+     */
+    @GetMapping("/orders/{orderId}")
+    public Result<OrderDetailVO> getOrderById(@PathVariable("orderId") Long orderId) {
+        OrderDetailVO result = orderService.getOrderDetail(orderId);
+        return Result.ok("已获取编号为 " + orderId + " 的订单的详细信息", result);
+    }
+
+    /**
+     * 查看当前员工负责窗口的消费记录（已支付订单）。
+     * <p>
+     * 员工编号从 token 解析，返回其窗口所有已支付订单的支付信息。
+     */
+    @GetMapping("/payment-records")
+    public Result<List<PaymentRecordVO>> getPaymentRecords() {
+        Long empId = StpUtil.getLoginIdAsLong();
+        return Result.ok("已获取消费记录", employeeService.getPaymentRecord(empId));
     }
 }

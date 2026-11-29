@@ -5,6 +5,7 @@ import com.example.onlineorder.common.constant.OrderStatusEnum;
 import com.example.onlineorder.pojo.DTO.order.CancelOrderDTO;
 import com.example.onlineorder.pojo.DTO.order.CreateOrderDTO;
 import com.example.onlineorder.pojo.DTO.order.PayOrderDTO;
+import com.example.onlineorder.pojo.VO.order.OrderDetailVO;
 import com.example.onlineorder.pojo.VO.order.OrderVO;
 import com.example.onlineorder.pojo.entity.Order;
 
@@ -73,4 +74,12 @@ public interface OrderService {
      * @return 取消后的订单信息
      */
     OrderVO cancelOrder(Long orderId, CancelOrderDTO dto);
+
+    /**
+     * 查询订单详情（订单主体 + 明细列表）。
+     *
+     * @param orderId 订单编号
+     * @return 订单详情（含明细）
+     */
+    OrderDetailVO getOrderDetail(Long orderId);
 }

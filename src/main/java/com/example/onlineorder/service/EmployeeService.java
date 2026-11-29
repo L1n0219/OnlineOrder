@@ -4,6 +4,7 @@ import com.example.onlineorder.pojo.DTO.admin.RegisterDTO;
 import com.example.onlineorder.pojo.DTO.admin.UpdateEmployeeDTO;
 import com.example.onlineorder.pojo.DTO.auth.LoginDTO;
 import com.example.onlineorder.pojo.VO.auth.LoginVO;
+import com.example.onlineorder.pojo.VO.order.PaymentRecordVO;
 import com.example.onlineorder.pojo.entity.PickupWindow;
 
 import java.util.List;
@@ -51,4 +52,12 @@ public interface EmployeeService {
      * @return 该员工负责的窗口列表（一名员工可能负责多个窗口，故返回 List）
      */
     List<PickupWindow> getPickupWindow(Long empId);
+
+    /**
+     * 查询某员工负责窗口的消费记录（已支付订单）。
+     *
+     * @param empId 员工编号
+     * @return 消费记录列表（一个员工可能有多个窗口、多条支付记录）
+     */
+    List<PaymentRecordVO> getPaymentRecord(Long empId);
 }
