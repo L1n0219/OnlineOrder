@@ -17,6 +17,7 @@ import com.example.onlineorder.pojo.DTO.order.PayOrderDTO;
 import com.example.onlineorder.pojo.VO.order.OrderDetailVO;
 import com.example.onlineorder.pojo.VO.order.OrderItemVO;
 import com.example.onlineorder.pojo.VO.order.OrderVO;
+import com.example.onlineorder.pojo.VO.order.PaymentRecordVO;
 import com.example.onlineorder.pojo.entity.*;
 import com.example.onlineorder.service.OrderService;
 import jakarta.annotation.Resource;
@@ -141,6 +142,81 @@ public class OrderServiceImpl implements OrderService {
         orderDetailVO.setOrder(order);
         orderDetailVO.setOrderItems(items);
         return orderDetailVO;
+    }
+
+    /**
+     * 我的订单列表（9 号接口）。
+     * <p>
+     * 按顾客编号查订单，可按状态筛选；排序用「下单时间倒序 + 订单编号倒序」，
+     * 保证同一秒下单的多笔订单分页也不会乱序。
+     * 列表只返回订单主体，不查明细（items 为 null），避免 N+1 查询。
+     */
+    @Override
+    public Page<OrderVO> listCustomerOrders(Long customerId, long page, long size, OrderStatusEnum status) {
+        if (customerId == null) {
+            throw new BusinessException("顾客编号不能为空");
+        }
+        // 分页参数兜底：页码最小 1，每页条数限制在 [1, 100] 之间
+        page = Math.max(page, 1);
+        size = size < 1 ? 10 : size;
+        size = Math.min(size, 100);
+
+        Page<Order> orderPage = orderMapper.selectPage(new Page<>(page, size),
+                new LambdaQueryWrapper<Order>()
+                        .eq(Order::getCustomerId, customerId)
+                        .eq(status != null, Order::getStatus, status)
+                        .orderByDesc(Order::getCreateTime)
+                        .orderByDesc(Order::getOrderId));
+
+        // 实体 -> VO（列表不需要明细，折扣规则也传 null；完整信息走详情接口）
+        Page<OrderVO> voPage = new Page<>(orderPage.getCurrent(), orderPage.getSize(), orderPage.getTotal());
+        voPage.setRecords(orderPage.getRecords().stream()
+                .map(o -> toVO(o, null, null))
+                .toList());
+        return voPage;
+    }
+
+    /**
+     * 我的订单详情（10 号接口）。
+     * <p>
+     * 先校验订单归属（不是自己的直接抛异常），再查明细组装成 OrderDetailVO。
+     */
+    @Override
+    public OrderDetailVO getCustomerOrderDetail(Long customerId, Long orderId) {
+        if (customerId == null) {
+            throw new BusinessException("顾客编号不能为空");
+        }
+        Order order = requireOwnOrder(orderId, customerId);
+        OrderDetailVO orderDetailVO = new OrderDetailVO();
+        orderDetailVO.setOrder(order);
+        orderDetailVO.setOrderItems(orderItemMapper.selectOrderItemsWithDishName(orderId));
+        return orderDetailVO;
+    }
+
+    /**
+     * 我的消费记录（11 号接口）。
+     * <p>
+     * 只取已支付（paid_at 非空）的订单，按支付时间倒序，映射成支付记录 VO。
+     */
+    @Override
+    public List<PaymentRecordVO> listCustomerPaymentRecords(Long customerId) {
+        if (customerId == null) {
+            throw new BusinessException("顾客编号不能为空");
+        }
+        List<Order> orders = orderMapper.selectList(new LambdaQueryWrapper<Order>()
+                .eq(Order::getCustomerId, customerId)
+                .isNotNull(Order::getPaidTime)
+                .orderByDesc(Order::getPaidTime));
+        return orders.stream()
+                .map(o -> {
+                    PaymentRecordVO paymentRecordVO = new PaymentRecordVO();
+                    paymentRecordVO.setOrderId(o.getOrderId());
+                    paymentRecordVO.setPaidAt(o.getPaidTime());
+                    paymentRecordVO.setPayableAmount(o.getPayableAmount());
+                    paymentRecordVO.setPayMethod(o.getPayMethod());
+                    return paymentRecordVO;
+                })
+                .toList();
     }
 
     /**

@@ -7,6 +7,7 @@ import com.example.onlineorder.pojo.DTO.order.CreateOrderDTO;
 import com.example.onlineorder.pojo.DTO.order.PayOrderDTO;
 import com.example.onlineorder.pojo.VO.order.OrderDetailVO;
 import com.example.onlineorder.pojo.VO.order.OrderVO;
+import com.example.onlineorder.pojo.VO.order.PaymentRecordVO;
 import com.example.onlineorder.pojo.entity.Order;
 
 import java.util.List;
@@ -82,4 +83,38 @@ public interface OrderService {
      * @return 订单详情（含明细）
      */
     OrderDetailVO getOrderDetail(Long orderId);
+
+    /**
+     * 我的订单列表（9 号接口）。
+     * <p>
+     * 按顾客编号查订单，可按状态筛选，按下单时间倒序分页。
+     *
+     * @param customerId 顾客编号
+     * @param page       页码（从 1 开始）
+     * @param size       每页条数
+     * @param status     订单状态（null 表示不筛选）
+     * @return 订单分页结果（不含明细）
+     */
+    Page<OrderVO> listCustomerOrders(Long customerId, long page, long size, OrderStatusEnum status);
+
+    /**
+     * 我的订单详情（10 号接口）。
+     * <p>
+     * 只能查自己的订单，查别人的会抛业务异常。
+     *
+     * @param customerId 顾客编号
+     * @param orderId    订单编号
+     * @return 订单主体 + 明细列表
+     */
+    OrderDetailVO getCustomerOrderDetail(Long customerId, Long orderId);
+
+    /**
+     * 我的消费记录（11 号接口）。
+     * <p>
+     * 只返回已支付（paid_at 非空）的订单，按支付时间倒序。
+     *
+     * @param customerId 顾客编号
+     * @return 支付记录列表
+     */
+    List<PaymentRecordVO> listCustomerPaymentRecords(Long customerId);
 }
