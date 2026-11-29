@@ -1,5 +1,6 @@
 package com.example.onlineorder.pojo.VO.auth;
 
+import com.example.onlineorder.common.constant.RoleEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -28,5 +29,5 @@ public class LoginVO {
     private String name;
 
     /** 角色：1 员工，2 管理员 */
-    private Integer role;
+    private RoleEnum role;
 }
