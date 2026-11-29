@@ -7,9 +7,10 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.onlineorder.common.constant.DiscountStatusEnum;
 import com.example.onlineorder.common.constant.DishStatusEnum;
 import com.example.onlineorder.common.constant.OrderStatusEnum;
+import com.example.onlineorder.common.PageResult;
 import com.example.onlineorder.common.exception.BusinessException;
 import com.example.onlineorder.mapper.*;
-import com.example.onlineorder.pojo.DTO.order.CancelOrderDTO;
+import com.example.onlineorder.config.StpCustomerUtil;
 import com.example.onlineorder.pojo.DTO.order.CreateOrderDTO;
 import com.example.onlineorder.pojo.DTO.order.OrderItemDTO;
 import com.example.onlineorder.pojo.DTO.order.PayOrderDTO;
@@ -153,10 +154,11 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public OrderVO createOrder(CreateOrderDTO dto) {
-        // 1. 顾客、窗口必须存在（orders 表对这两列有外键）
-        Customer customer = customerMapper.selectById(dto.getCustomerId());
+        // 1. 顾客编号来自登录 token（顾客账号体系），避免伪造 customerId
+        Long customerId = StpCustomerUtil.getLoginIdAsLong();
+        Customer customer = customerMapper.selectById(customerId);
         if (customer == null) {
-            throw new BusinessException("顾客不存在：" + dto.getCustomerId());
+            throw new BusinessException("顾客不存在：" + customerId);
         }
         PickupWindow window = pickupWindowMapper.selectById(dto.getWindowId());
         if (window == null) {
@@ -215,7 +217,7 @@ public class OrderServiceImpl implements OrderService {
 
         // 6. 写主单：新订单状态是「待接单」，还未支付（pay_method / paid_at 为空）
         Order order = new Order();
-        order.setCustomerId(dto.getCustomerId());
+        order.setCustomerId(customerId);
         order.setWindowId(dto.getWindowId());
         order.setTableNo(dto.getTableNo());
         order.setStatus(OrderStatusEnum.WAIT_FOR_COMMIT);
@@ -250,7 +252,8 @@ public class OrderServiceImpl implements OrderService {
      */
     @Override
     public OrderVO payOrder(Long orderId, PayOrderDTO dto) {
-        Order order = requireOwnOrder(orderId, dto.getCustomerId());
+        Long customerId = StpCustomerUtil.getLoginIdAsLong();
+        Order order = requireOwnOrder(orderId, customerId);
 
         if (order.getStatus() == OrderStatusEnum.CANCELLED) {
             throw new BusinessException("订单已取消，无法支付");
@@ -272,8 +275,9 @@ public class OrderServiceImpl implements OrderService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public OrderVO cancelOrder(Long orderId, CancelOrderDTO dto) {
-        Order order = requireOwnOrder(orderId, dto.getCustomerId());
+    public OrderVO cancelOrder(Long orderId) {
+        Long customerId = StpCustomerUtil.getLoginIdAsLong();
+        Order order = requireOwnOrder(orderId, customerId);
 
         if (order.getStatus() == OrderStatusEnum.CANCELLED) {
             throw new BusinessException("订单已取消，请勿重复操作");
@@ -462,5 +466,62 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public List<TopDishVO> getTopDishes(int limit) {
         return orderItemMapper.topDishes(limit);
+    }
+
+    // ==================== 顾客端：我的订单 / 订单详情 / 消费记录 ====================
+
+    /**
+     * 顾客的订单列表（9 号接口）。
+     */
+    @Override
+    public PageResult<OrderVO> listCustomerOrders(Long customerId, long page, long size, OrderStatusEnum status) {
+        return pageCustomerOrders(customerId, page, size, status, false);
+    }
+
+    /**
+     * 顾客的订单详情（10 号接口），只能看自己的订单。
+     */
+    @Override
+    public OrderVO getCustomerOrder(Long customerId, Long orderId) {
+        Order order = orderMapper.selectById(orderId);
+        if (order == null) {
+            throw new BusinessException("订单不存在：" + orderId);
+        }
+        if (!Objects.equals(order.getCustomerId(), customerId)) {
+            throw new BusinessException("只能查看自己的订单");
+        }
+        return buildVO(order);
+    }
+
+    /**
+     * 顾客的消费记录（11 号接口）：只返回已支付的订单，最近支付的在前。
+     */
+    @Override
+    public PageResult<OrderVO> listCustomerPaymentRecords(Long customerId, long page, long size) {
+        return pageCustomerOrders(customerId, page, size, null, true);
+    }
+
+    /** 顾客订单分页的公共实现：paidOnly = true 时只查已支付订单 */
+    private PageResult<OrderVO> pageCustomerOrders(Long customerId, long page, long size,
+                                                   OrderStatusEnum status, boolean paidOnly) {
+        if (customerId == null) {
+            throw new BusinessException("顾客编号不能为空");
+        }
+        page = Math.max(page, 1);
+        size = size < 1 ? 10 : size;
+        size = Math.min(size, 100);
+
+        LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
+                .eq(Order::getCustomerId, customerId)
+                .eq(status != null, Order::getStatus, status)
+                .isNotNull(paidOnly, Order::getPayMethod)
+                .orderByDesc(Order::getOrderId);
+
+        Page<Order> result = orderMapper.selectPage(new Page<>(page, size), queryWrapper);
+        List<OrderVO> records = new ArrayList<>();
+        for (Order order : result.getRecords()) {
+            records.add(buildVO(order));
+        }
+        return new PageResult<>(result.getTotal(), records);
     }
 }

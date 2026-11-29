@@ -1,8 +1,8 @@
 package com.example.onlineorder.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.example.onlineorder.common.PageResult;
 import com.example.onlineorder.common.constant.OrderStatusEnum;
-import com.example.onlineorder.pojo.DTO.order.CancelOrderDTO;
 import com.example.onlineorder.pojo.DTO.order.CreateOrderDTO;
 import com.example.onlineorder.pojo.DTO.order.PayOrderDTO;
 import com.example.onlineorder.pojo.VO.admin.StatisticsVO;
@@ -76,7 +76,7 @@ public interface OrderService {
      * @param dto     取消请求体（顾客编号）
      * @return 取消后的订单信息
      */
-    OrderVO cancelOrder(Long orderId, CancelOrderDTO dto);
+    OrderVO cancelOrder(Long orderId);
 
     /**
      * 查询订单详情（订单主体 + 明细列表）。
@@ -102,4 +102,19 @@ public interface OrderService {
      * @return 销量排行列表
      */
     List<TopDishVO> getTopDishes(int limit);
+
+    /**
+     * 顾客：我的订单列表（9 号接口），支持按状态筛选。
+     */
+    PageResult<OrderVO> listCustomerOrders(Long customerId, long page, long size, OrderStatusEnum status);
+
+    /**
+     * 顾客：我的订单详情（10 号接口），只能查看自己的订单。
+     */
+    OrderVO getCustomerOrder(Long customerId, Long orderId);
+
+    /**
+     * 顾客：我的消费记录（11 号接口），只返回已支付的订单。
+     */
+    PageResult<OrderVO> listCustomerPaymentRecords(Long customerId, long page, long size);
 }
