@@ -1,6 +1,7 @@
 package com.example.onlineorder.config;
 
 import cn.dev33.satoken.stp.StpInterface;
+import com.example.onlineorder.common.constant.RoleEnum;
 import com.example.onlineorder.mapper.EmployeeMapper;
 import com.example.onlineorder.pojo.entity.Employee;
 import jakarta.annotation.Resource;
@@ -56,7 +57,7 @@ public class StpInterfaceImpl implements StpInterface {
             return roles;
         }
 
-        if (emp.getRole() != null && emp.getRole() == 2) {
+        if (emp.getRole() == RoleEnum.ADMIN) {
             roles.add("admin");   // 管理员
         } else {
             roles.add("staff");   // 普通员工
