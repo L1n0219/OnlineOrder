@@ -13,10 +13,10 @@ import java.util.List;
 /**
  * Sa-Token 权限数据源实现。
  * <p>
- * Sa-Token 在做角色/权限校验（{@code checkRole}、{@code checkPermission}）时，
- * 不会自己去查数据库，而是回调这个接口，问「当前登录用户有哪些角色、哪些权限」。
- * 所以只要拦截器里用了 {@code StpUtil.checkRole("admin")}，就必须要实现这个类，
- * 否则 Sa-Token 拿不到角色信息，永远判定为无权限。
+ * Sa-Token 在做角色/权限校验（{@code checkRole}）时不会自己查库，而是回调这个接口，
+ * 问「当前登录主体有哪些角色」。所以这里要按 loginType 区分两套账号体系：
+ * - loginType = "login"    → 员工/管理员（默认 StpUtil）
+ * - loginType = "customer" → 顾客（StpCustomerUtil）
  */
 @Component
 public class StpInterfaceImpl implements StpInterface {
@@ -25,11 +25,7 @@ public class StpInterfaceImpl implements StpInterface {
     private EmployeeMapper employeeMapper;
 
     /**
-     * 返回当前用户的权限码列表。
-     * <p>
-     * 本项目只用「角色」做控制（员工/管理员），没有细分到权限码，
-     * 所以这里直接返回空列表。以后如果需要精细权限（比如「只能看不能改」），
-     * 在这里返回对应权限码即可。
+     * 权限码列表：本项目只用角色控制，没有细分权限码，返回空列表即可。
      */
     @Override
     public List<String> getPermissionList(Object loginId, String loginType) {
@@ -37,16 +33,19 @@ public class StpInterfaceImpl implements StpInterface {
     }
 
     /**
-     * 返回当前用户的角色名列表。
+     * 角色列表。
      * <p>
-     * 登录时我们用 {@code StpUtil.login(employeeId)} 把员工编号当作 loginId，
-     * 所以这里拿到 loginId 后，反查员工表，把 role 数字翻译成角色名：
-     * role=2 → "admin"，role=1 → "staff"。
-     * 拦截器里的 {@code checkRole("admin")} 就是拿这个列表去比对的。
+     * 顾客账号体系直接返回 "customer"；员工体系则按 employee 表的 role 翻译成 admin / staff。
      */
     @Override
     public List<String> getRoleList(Object loginId, String loginType) {
         List<String> roles = new ArrayList<>();
+
+        // 顾客账号体系：loginId 是顾客编号，不查员工表
+        if (StpCustomerUtil.TYPE.equals(loginType)) {
+            roles.add("customer");
+            return roles;
+        }
 
         // loginId 可能是 Long 也可能是 String（取决于 Sa-Token 内部存储），统一转成 Long
         Long employeeId = Long.valueOf(String.valueOf(loginId));

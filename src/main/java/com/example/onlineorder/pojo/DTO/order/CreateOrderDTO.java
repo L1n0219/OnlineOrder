@@ -12,16 +12,11 @@ import java.util.List;
 /**
  * 下单请求体（DTO），对应接口 6：POST /api/orders。
  * <p>
- * 说明：顾客登录接口（2 号）还没实现，所以目前由调用方在请求体里传 customerId 标识顾客；
- * 等顾客登录接口做好后，应改成从 token 里取 customerId，这里的字段就可以删掉。
+ * 顾客编号不再由请求体传入，而是从顾客登录后的 token 里取（StpCustomerUtil），
+ * 避免伪造别人的 customerId 下单。
  */
 @Data
 public class CreateOrderDTO {
-
-    /** 下单顾客编号（临时字段，见类注释） */
-    @Schema(example = "1")
-    @NotNull(message = "顾客编号不能为空")
-    private Long customerId;
 
     /** 取餐窗口编号 */
     @Schema(example = "1")
