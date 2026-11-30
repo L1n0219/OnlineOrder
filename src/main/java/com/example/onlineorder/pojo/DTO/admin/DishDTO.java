@@ -21,4 +21,7 @@ public class DishDTO {
     private Integer stock = 0;
 
     private DishStatusEnum status = DishStatusEnum.ON_SALE;
+
+    /** 菜品图片 URL（可选） */
+    private String image;
 }

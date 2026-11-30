@@ -25,6 +25,7 @@ public class SaTokenConfigure implements WebMvcConfigurer {
             SaRouter.match("/**")
                     .notMatch("/api/auth/**", "/api/dishes/**",
                               "/api/customer/**", "/api/orders/**",
+                              "/api/windows/**", "/api/uploads/**",
                               "/swagger-ui/**", "/swagger-ui.html",
                               "/v3/api-docs/**", "/v3/api-docs")
                     .check(r -> StpUtil.checkLogin());

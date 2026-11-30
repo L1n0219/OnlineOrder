@@ -5,6 +5,8 @@ import com.example.onlineorder.pojo.DTO.admin.NewWindowDTO;
 import com.example.onlineorder.pojo.entity.Employee;
 import com.example.onlineorder.pojo.entity.PickupWindow;
 
+import java.util.List;
+
 /**
  * 取餐窗口 Service 接口。
  */
@@ -48,4 +50,9 @@ public interface WindowService {
      * @param windowId 窗口编号
      */
     void deleteWindow(Long windowId);
+
+    /**
+     * 查询全部取餐窗口（供顾客点餐时选择，无分页）。
+     */
+    List<PickupWindow> listAll();
 }

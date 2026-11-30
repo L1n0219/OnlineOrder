@@ -28,4 +28,7 @@ public class UpdateDishDTO {
 
     /** 状态：0 下架 / 1 上架（null = 不修改） */
     private DishStatusEnum status;
+
+    /** 菜品图片 URL（null = 不修改；传空串表示清空图片） */
+    private String image;
 }

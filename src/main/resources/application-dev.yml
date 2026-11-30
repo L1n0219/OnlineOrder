@@ -11,6 +11,11 @@ spring:
     username: root
     password: Lilinbeibei2007
 
+  servlet:
+    multipart:
+      max-file-size: 5MB        # 单文件最大 5MB（配合图片上传）
+      max-request-size: 10MB
+
 # Sa-Token Config
 sa-token:
   token-name: satoken        # token 名称（前端 header 里就叫这个）
@@ -20,3 +25,7 @@ sa-token:
   is-write-header: true      # 登录时也把 token 写进响应头（可选）
   token-style: uuid          # token 风格（可选）
   is-log: false              # 是否打印鉴权日志（开发期可开 true）
+
+# 图片上传目录（相对项目根目录，保存后通过 /api/uploads/** 访问）
+app:
+  upload-dir: ./uploads

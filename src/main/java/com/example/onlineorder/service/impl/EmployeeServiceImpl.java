@@ -2,7 +2,9 @@ package com.example.onlineorder.service.impl;
 
 import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.example.onlineorder.common.PageResult;
 import com.example.onlineorder.common.constant.GenderEnum;
 import com.example.onlineorder.common.constant.RoleEnum;
 import com.example.onlineorder.common.exception.BusinessException;
@@ -12,6 +14,7 @@ import com.example.onlineorder.mapper.PickupWindowMapper;
 import com.example.onlineorder.pojo.DTO.admin.RegisterDTO;
 import com.example.onlineorder.pojo.DTO.admin.UpdateEmployeeDTO;
 import com.example.onlineorder.pojo.DTO.auth.LoginDTO;
+import com.example.onlineorder.pojo.VO.admin.EmployeeVO;
 import com.example.onlineorder.pojo.VO.auth.LoginVO;
 import com.example.onlineorder.pojo.VO.order.PaymentRecordVO;
 import com.example.onlineorder.pojo.entity.Employee;
@@ -233,14 +236,33 @@ public class EmployeeServiceImpl implements EmployeeService {
      * 返回 Employee 实体，其中 passwordHash 已用 @JsonIgnore 屏蔽。
      */
     @Override
-    public Page<Employee> listEmployees(long page, long size) {
+    public Page<EmployeeVO> listEmployees(long page, long size) {
         // 分页参数兜底：页码最小 1，每页条数限制在 [1, 100] 之间
         page = Math.max(page, 1);
         size = size < 1 ? 10 : size;
         size = Math.min(size, 100);
 
-        return employeeMapper.selectPage(new Page<>(page, size),
-                new LambdaQueryWrapper<Employee>().orderByAsc(Employee::getEmployeeId));
+        LambdaQueryWrapper<Employee> wrapper = new LambdaQueryWrapper<>();
+        wrapper.orderByAsc(Employee::getEmployeeId);   // 按员工编号升序
+
+        Page<Employee> empPage = employeeMapper.selectPage(new Page<>(page, size), wrapper);
+        // convert 把 Page<Employee> 转成 Page<EmployeeVO>（返回值声明为 IPage，实际对象就是 Page）
+        return (Page<EmployeeVO>) empPage.convert(this::toVO);
+    }
+
+    /**
+     * 员工实体 → 员工 VO 的字段映射。
+     * <p>
+     * 列表接口只暴露安全字段（编号/账号/姓名/角色/性别），不含密码哈希、出生日期、证件号。
+     */
+    private EmployeeVO toVO(Employee emp) {
+        EmployeeVO vo = new EmployeeVO();
+        vo.setEmployeeId(emp.getEmployeeId());
+        vo.setUserName(emp.getUsername());   // 注意：Employee.username → VO.userName（字段名不同）
+        vo.setName(emp.getName());
+        vo.setRole(emp.getRole());
+        vo.setGender(emp.getGender());
+        return vo;
     }
 
     /**
@@ -261,6 +283,10 @@ public class EmployeeServiceImpl implements EmployeeService {
         Employee emp = employeeMapper.selectById(employeeId);
         if (emp == null) {
             throw new BusinessException("员工不存在：" + employeeId);
+        }
+
+        if (emp.getRole() == RoleEnum.ADMIN) {
+            throw new BusinessException("不能删除管理员账号");
         }
 
         Long windowCount = pickupWindowMapper.selectCount(

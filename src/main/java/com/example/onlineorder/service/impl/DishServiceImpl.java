@@ -92,6 +92,7 @@ public class DishServiceImpl implements DishService {
         dish.setPrice(dto.getPrice());
         dish.setStock(dto.getStock());
         dish.setStatus(dto.getStatus());
+        dish.setImage(dto.getImage());
         dishMapper.insert(dish);
     }
 
@@ -114,6 +115,7 @@ public class DishServiceImpl implements DishService {
         dish.setPrice(dto.getPrice());
         dish.setStock(dto.getStock());
         dish.setStatus(dto.getStatus());
+        dish.setImage(dto.getImage());
         dishMapper.updateById(dish);
     }
 

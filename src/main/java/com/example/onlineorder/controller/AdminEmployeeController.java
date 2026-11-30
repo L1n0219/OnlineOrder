@@ -7,7 +7,7 @@ import com.example.onlineorder.common.Result;
 import com.example.onlineorder.pojo.DTO.admin.RegisterDTO;
 import com.example.onlineorder.pojo.DTO.admin.ResetPasswordDTO;
 import com.example.onlineorder.pojo.DTO.admin.UpdateEmployeeDTO;
-import com.example.onlineorder.pojo.entity.Employee;
+import com.example.onlineorder.pojo.VO.admin.EmployeeVO;
 import com.example.onlineorder.service.EmployeeService;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
@@ -80,9 +80,9 @@ public class AdminEmployeeController {
      * 响应里的员工信息不含 passwordHash（实体上已加 @JsonIgnore）。
      */
     @GetMapping
-    public Result<PageResult<Employee>> listEmployees(@RequestParam(value = "page", defaultValue = "1") long page,
-                                                      @RequestParam(value = "size", defaultValue = "10") long size) {
-        Page<Employee> result = employeeService.listEmployees(page, size);
+    public Result<PageResult<EmployeeVO>> listEmployees(@RequestParam(value = "page", defaultValue = "1") long page,
+                                                        @RequestParam(value = "size", defaultValue = "10") long size) {
+        Page<EmployeeVO> result = employeeService.listEmployees(page, size);
         return Result.ok("成功获取员工列表", new PageResult<>(result.getTotal(), result.getRecords()));
     }
 

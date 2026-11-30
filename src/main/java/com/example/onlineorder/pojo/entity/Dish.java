@@ -44,4 +44,8 @@ public class Dish {
     /** 状态：0 下架，1 上架 */
     @TableField(value = "status")
     private DishStatusEnum status;
+
+    /** 菜品图片 URL（相对路径，如 /api/uploads/xxx.jpg），可为空 */
+    @TableField(value = "image")
+    private String image;
 }

@@ -64,9 +64,13 @@ CREATE TABLE dish (
   price    DECIMAL(10,2)   NOT NULL                COMMENT '价格',
   stock    INT UNSIGNED    NOT NULL DEFAULT 0      COMMENT '剩余库存数',
   status   TINYINT         NOT NULL DEFAULT 1      COMMENT '状态：0下架 1上架',
+  image    VARCHAR(255)    NULL                    COMMENT '菜品图片URL（相对路径，可为空）',
   PRIMARY KEY (dish_id),
   KEY idx_category (category)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='菜品';
+
+-- 若 dish 表已存在，用下面的语句增量加列即可（二选一，不要重复执行）：
+-- ALTER TABLE dish ADD COLUMN image VARCHAR(255) NULL COMMENT '菜品图片URL（相对路径，可为空）' AFTER status;
 
 -- ---------------------------------------------------------------------
 -- 5. 折扣规则表

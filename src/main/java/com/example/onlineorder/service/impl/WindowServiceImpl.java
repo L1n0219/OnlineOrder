@@ -14,6 +14,8 @@ import com.example.onlineorder.service.WindowService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
+
 /**
  * 取餐窗口 Service 实现。
  */
@@ -40,6 +42,15 @@ public class WindowServiceImpl implements WindowService {
         size = Math.min(size, 100);
 
         return windowMapper.selectPage(new Page<>(page, size), null);
+    }
+
+    /**
+     * 查询全部取餐窗口（供顾客点餐时选择）。
+     */
+    @Override
+    public List<PickupWindow> listAll() {
+        return windowMapper.selectList(new LambdaQueryWrapper<PickupWindow>()
+                .orderByAsc(PickupWindow::getWindowId));
     }
 
     /**

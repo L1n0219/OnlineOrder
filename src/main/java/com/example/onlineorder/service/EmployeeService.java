@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.example.onlineorder.pojo.DTO.admin.RegisterDTO;
 import com.example.onlineorder.pojo.DTO.admin.UpdateEmployeeDTO;
 import com.example.onlineorder.pojo.DTO.auth.LoginDTO;
+import com.example.onlineorder.pojo.VO.admin.EmployeeVO;
 import com.example.onlineorder.pojo.VO.auth.LoginVO;
 import com.example.onlineorder.pojo.VO.order.PaymentRecordVO;
 import com.example.onlineorder.pojo.entity.Employee;
@@ -73,7 +74,7 @@ public interface EmployeeService {
      * @param size 每页条数
      * @return 员工分页结果
      */
-    Page<Employee> listEmployees(long page, long size);
+    Page<EmployeeVO> listEmployees(long page, long size);
 
     /**
      * 删除员工（23 号接口）。
