@@ -1,18 +1,27 @@
 package com.example.onlineorder.controller;
 
+import cn.dev33.satoken.stp.StpUtil;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.example.onlineorder.common.PageResult;
 import com.example.onlineorder.common.Result;
 import com.example.onlineorder.pojo.DTO.admin.RegisterDTO;
 import com.example.onlineorder.pojo.DTO.admin.ResetPasswordDTO;
 import com.example.onlineorder.pojo.DTO.admin.UpdateEmployeeDTO;
+import com.example.onlineorder.pojo.entity.Employee;
 import com.example.onlineorder.service.EmployeeService;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Objects;
 
 /**
  * 管理员-员工管理接口，统一前缀 /api/admin/employees。
@@ -62,5 +71,33 @@ public class AdminEmployeeController {
                                       @Valid @RequestBody ResetPasswordDTO dto) {
         employeeService.resetPassword(employeeId, dto.getNewPassword());
         return Result.ok("重置密码成功", null);
+    }
+
+    /**
+     * 员工列表（19 号接口）。
+     * <p>
+     * 请求示例：GET /api/admin/employees?page=1&amp;size=10
+     * 响应里的员工信息不含 passwordHash（实体上已加 @JsonIgnore）。
+     */
+    @GetMapping
+    public Result<PageResult<Employee>> listEmployees(@RequestParam(value = "page", defaultValue = "1") long page,
+                                                      @RequestParam(value = "size", defaultValue = "10") long size) {
+        Page<Employee> result = employeeService.listEmployees(page, size);
+        return Result.ok("成功获取员工列表", new PageResult<>(result.getTotal(), result.getRecords()));
+    }
+
+    /**
+     * 删除员工（23 号接口）。
+     * <p>
+     * 请求示例：DELETE /api/admin/employees/2
+     * 额外保护：不能删除当前登录的账号，避免把唯一的 admin 删掉后没人能管理。
+     */
+    @DeleteMapping("/{employeeId}")
+    public Result<Void> deleteEmployee(@PathVariable("employeeId") Long employeeId) {
+        if (Objects.equals(StpUtil.getLoginIdAsLong(), employeeId)) {
+            return Result.fail(Result.CODE_BAD_REQUEST, "不能删除当前登录的账号");
+        }
+        employeeService.deleteEmployee(employeeId);
+        return Result.ok("删除员工成功", null);
     }
 }
