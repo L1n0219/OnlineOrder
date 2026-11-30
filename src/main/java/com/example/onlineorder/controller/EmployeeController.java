@@ -66,7 +66,7 @@ public class EmployeeController {
     /**
      * 接单：把「待接单」订单改成「备餐中」。
      */
-    @PostMapping("/{orderId}/accept")
+    @PostMapping("/orders/{orderId}/accept")
     public Result<Void> acceptOrder(@PathVariable("orderId") Long orderId) {
         orderService.acceptOrder(orderId);
         return Result.ok("已接单", null);
@@ -75,7 +75,7 @@ public class EmployeeController {
     /**
      * 出餐：把「备餐中」订单改成「已出餐」。
      */
-    @PostMapping("/{orderId}/serve")
+    @PostMapping("/orders/{orderId}/serve")
     public Result<Void> serveOrder(@PathVariable("orderId") Long orderId) {
         orderService.serveOrder(orderId);
         return Result.ok("已出餐", null);
@@ -84,7 +84,7 @@ public class EmployeeController {
     /**
      * 完成：把「已出餐」订单改成「已完成」。
      */
-    @PostMapping("/{orderId}/complete")
+    @PostMapping("/orders/{orderId}/complete")
     public Result<Void> completeOrder(@PathVariable("orderId") Long orderId) {
         orderService.completeOrder(orderId);
         return Result.ok("已完成", null);

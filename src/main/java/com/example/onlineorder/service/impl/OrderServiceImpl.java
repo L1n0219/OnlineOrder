@@ -299,6 +299,63 @@ public class OrderServiceImpl implements OrderService {
         return buildVO(order);
     }
 
+    // ==================== 顾客端：我的订单 / 订单详情 / 消费记录 ====================
+
+    /**
+     * 顾客的订单列表（9 号接口）。
+     */
+    @Override
+    public PageResult<OrderVO> listCustomerOrders(Long customerId, long page, long size, OrderStatusEnum status) {
+        return pageCustomerOrders(customerId, page, size, status, false);
+    }
+
+    /**
+     * 顾客的订单详情（10 号接口），只能看自己的订单。
+     */
+    @Override
+    public OrderVO getCustomerOrder(Long customerId, Long orderId) {
+        Order order = orderMapper.selectById(orderId);
+        if (order == null) {
+            throw new BusinessException("订单不存在：" + orderId);
+        }
+        if (!Objects.equals(order.getCustomerId(), customerId)) {
+            throw new BusinessException("只能查看自己的订单");
+        }
+        return buildVO(order);
+    }
+
+    /**
+     * 顾客的消费记录（11 号接口）：只返回已支付的订单，最近支付的在前。
+     */
+    @Override
+    public PageResult<OrderVO> listCustomerPaymentRecords(Long customerId, long page, long size) {
+        return pageCustomerOrders(customerId, page, size, null, true);
+    }
+
+    /** 顾客订单分页的公共实现：paidOnly = true 时只查已支付订单 */
+    private PageResult<OrderVO> pageCustomerOrders(Long customerId, long page, long size,
+                                                   OrderStatusEnum status, boolean paidOnly) {
+        if (customerId == null) {
+            throw new BusinessException("顾客编号不能为空");
+        }
+        page = Math.max(page, 1);
+        size = size < 1 ? 10 : size;
+        size = Math.min(size, 100);
+
+        LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
+                .eq(Order::getCustomerId, customerId)
+                .eq(status != null, Order::getStatus, status)
+                .isNotNull(paidOnly, Order::getPayMethod)
+                .orderByDesc(Order::getOrderId);
+
+        Page<Order> result = orderMapper.selectPage(new Page<>(page, size), queryWrapper);
+        List<OrderVO> records = new ArrayList<>();
+        for (Order order : result.getRecords()) {
+            records.add(buildVO(order));
+        }
+        return new PageResult<>(result.getTotal(), records);
+    }
+
     // ==================== 私有工具方法 ====================
 
     /** 查出订单并校验存在性与归属 */
@@ -402,13 +459,13 @@ public class OrderServiceImpl implements OrderService {
         vo.setCustomerId(order.getCustomerId());
         vo.setWindowId(order.getWindowId());
         vo.setTableNo(order.getTableNo());
-        vo.setStatus(order.getStatus() == null ? null : order.getStatus().getCode());
+        vo.setStatus(order.getStatus() == null ? null : order.getStatus());
         vo.setStatusDesc(order.getStatus() == null ? null : order.getStatus().getDescription());
         vo.setTotalAmount(order.getTotalAmount());
         vo.setPayableAmount(order.getPayableAmount());
         vo.setDiscountRuleId(order.getDiscountRuleId());
         vo.setDiscountRuleName(rule == null ? null : rule.getRuleName());
-        vo.setPayMethod(order.getPayMethod() == null ? null : order.getPayMethod().getCode());
+        vo.setPayMethod(order.getPayMethod() == null ? null : order.getPayMethod());
         vo.setPayMethodDesc(order.getPayMethod() == null ? null : order.getPayMethod().getDescription());
         vo.setPaidTime(order.getPaidTime());
         vo.setCreateTime(order.getCreateTime());
@@ -466,62 +523,5 @@ public class OrderServiceImpl implements OrderService {
     @Override
     public List<TopDishVO> getTopDishes(int limit) {
         return orderItemMapper.topDishes(limit);
-    }
-
-    // ==================== 顾客端：我的订单 / 订单详情 / 消费记录 ====================
-
-    /**
-     * 顾客的订单列表（9 号接口）。
-     */
-    @Override
-    public PageResult<OrderVO> listCustomerOrders(Long customerId, long page, long size, OrderStatusEnum status) {
-        return pageCustomerOrders(customerId, page, size, status, false);
-    }
-
-    /**
-     * 顾客的订单详情（10 号接口），只能看自己的订单。
-     */
-    @Override
-    public OrderVO getCustomerOrder(Long customerId, Long orderId) {
-        Order order = orderMapper.selectById(orderId);
-        if (order == null) {
-            throw new BusinessException("订单不存在：" + orderId);
-        }
-        if (!Objects.equals(order.getCustomerId(), customerId)) {
-            throw new BusinessException("只能查看自己的订单");
-        }
-        return buildVO(order);
-    }
-
-    /**
-     * 顾客的消费记录（11 号接口）：只返回已支付的订单，最近支付的在前。
-     */
-    @Override
-    public PageResult<OrderVO> listCustomerPaymentRecords(Long customerId, long page, long size) {
-        return pageCustomerOrders(customerId, page, size, null, true);
-    }
-
-    /** 顾客订单分页的公共实现：paidOnly = true 时只查已支付订单 */
-    private PageResult<OrderVO> pageCustomerOrders(Long customerId, long page, long size,
-                                                   OrderStatusEnum status, boolean paidOnly) {
-        if (customerId == null) {
-            throw new BusinessException("顾客编号不能为空");
-        }
-        page = Math.max(page, 1);
-        size = size < 1 ? 10 : size;
-        size = Math.min(size, 100);
-
-        LambdaQueryWrapper<Order> queryWrapper = new LambdaQueryWrapper<Order>()
-                .eq(Order::getCustomerId, customerId)
-                .eq(status != null, Order::getStatus, status)
-                .isNotNull(paidOnly, Order::getPayMethod)
-                .orderByDesc(Order::getOrderId);
-
-        Page<Order> result = orderMapper.selectPage(new Page<>(page, size), queryWrapper);
-        List<OrderVO> records = new ArrayList<>();
-        for (Order order : result.getRecords()) {
-            records.add(buildVO(order));
-        }
-        return new PageResult<>(result.getTotal(), records);
     }
 }

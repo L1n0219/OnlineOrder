@@ -1,5 +1,7 @@
 package com.example.onlineorder.pojo.VO.order;
 
+import com.example.onlineorder.common.constant.OrderStatusEnum;
+import com.example.onlineorder.common.constant.PayMethodEnum;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -27,7 +29,7 @@ public class OrderVO {
     private String tableNo;
 
     /** 状态码：0 待接单 1 备餐中 2 已出餐 3 已完成 4 已取消 */
-    private Integer status;
+    private OrderStatusEnum status;
 
     /** 状态描述 */
     private String statusDesc;
@@ -45,7 +47,7 @@ public class OrderVO {
     private String discountRuleName;
 
     /** 支付方式：null 未支付，1 微信 2 支付宝 3 其他 */
-    private Integer payMethod;
+    private PayMethodEnum payMethod;
 
     /** 支付方式描述 */
     private String payMethodDesc;
