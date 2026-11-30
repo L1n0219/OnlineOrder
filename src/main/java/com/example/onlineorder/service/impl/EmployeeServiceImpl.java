@@ -164,7 +164,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         // 4. 性别
         if (dto.getGender() != null) {
             GenderEnum gender = dto.getGender();
-            if (!GenderEnum.UNKNOWN.equals(gender) && !GenderEnum.MALE.equals(gender) && GenderEnum.FEMALE.equals(gender)) {
+            if (!GenderEnum.UNKNOWN.equals(gender) && !GenderEnum.MALE.equals(gender) && !GenderEnum.FEMALE.equals(gender)) {
                 throw new BusinessException("性别只能是 0（未知）、1（男）、2（女）");
             }
             emp.setGender(gender);
